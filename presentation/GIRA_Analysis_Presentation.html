@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lisbon GIRA E-Bike Sharing — Analysis</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@4.6.1/dist/reveal.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@4.6.1/dist/theme/white.css">
+<style>
+  .reveal { font-size: 28px; }
+  .reveal h1 { font-size: 2.2em; color: #2c3e50; }
+  .reveal h2 { font-size: 1.6em; color: #34495e; }
+  .reveal h3 { font-size: 1.2em; color: #7f8c8d; }
+  .reveal .slides section { text-align: left; }
+  .reveal .slides section.center-slide { text-align: center; }
+  .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px; }
+  .kpi-card { background: #f8f9fa; border-radius: 12px; padding: 20px; text-align: center; border-left: 5px solid #3498db; }
+  .kpi-card .value { font-size: 2.2em; font-weight: bold; color: #2c3e50; }
+  .kpi-card .label { font-size: 0.85em; color: #7f8c8d; margin-top: 5px; }
+  .insight-box { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 12px; padding: 20px; margin: 15px 0; }
+  .insight-box h3 { color: white; margin-top: 0; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+  .highlight { color: #e74c3c; font-weight: bold; }
+  .positive { color: #27ae60; font-weight: bold; }
+  ul { line-height: 1.8; }
+  .cluster-card { background: #f0f0f0; border-radius: 10px; padding: 15px; margin: 8px 0; border-left: 5px solid; }
+  .cluster-0 { border-color: #e74c3c; }
+  .cluster-1 { border-color: #3498db; }
+  .cluster-2 { border-color: #2ecc71; }
+  .cluster-3 { border-color: #f39c12; }
+  .model-table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+  .model-table th, .model-table td { padding: 12px 16px; text-align: left; border-bottom: 1px solid #ddd; }
+  .model-table th { background: #34495e; color: white; }
+  .model-table tr:nth-child(even) { background: #f8f9fa; }
+  .emoji { font-size: 1.3em; }
+  .section-tag { display: inline-block; background: #3498db; color: white; padding: 4px 14px; border-radius: 20px; font-size: 0.7em; margin-bottom: 10px; }
+  .section-tag.ds { background: #8e44ad; }
+  .section-tag.rec { background: #e67e22; }
+</style>
+</head>
+<body>
+<div class="reveal">
+<div class="slides">
+
+<!-- ===== TITLE ===== -->
+<section class="center-slide">
+  <h1>Lisbon GIRA E-Bike Sharing</h1>
+  <h3>Data Analysis & Insights</h3>
+  <p style="color: #95a5a6; margin-top: 30px;">
+    April &ndash; May 2019 &middot; 63 Stations &middot; 127K Snapshots
+  </p>
+  <p style="font-size: 0.7em; color: #bdc3c7; margin-top: 40px;">
+    Business Intelligence &bull; Data Science &bull; Machine Learning
+  </p>
+</section>
+
+<!-- ===== AGENDA ===== -->
+<section>
+  <h2>Agenda</h2>
+  <ol style="font-size: 0.95em;">
+    <li><strong>Dataset Overview</strong> &mdash; what we measured and how</li>
+    <li><strong>Fleet KPIs</strong> &mdash; network-wide performance snapshot</li>
+    <li><strong>Temporal Patterns</strong> &mdash; commuter tides &amp; weekend vs weekday</li>
+    <li><strong>Station Performance</strong> &mdash; who's busy, who's empty</li>
+    <li><strong>Station Clustering (ML)</strong> &mdash; discovering station archetypes</li>
+    <li><strong>Demand Forecasting (ML)</strong> &mdash; predicting bike availability</li>
+    <li><strong>Anomaly Detection (ML)</strong> &mdash; flagging unusual behaviour</li>
+    <li><strong>Recommendations</strong> &mdash; actionable next steps</li>
+  </ol>
+</section>
+
+<!-- ===== DATASET ===== -->
+<section>
+  <h2>The Dataset</h2>
+  <span class="section-tag">BI</span>
+  <div class="two-col">
+    <div>
+      <h3>Fact Table</h3>
+      <ul>
+        <li><strong>127,150</strong> station snapshots</li>
+        <li>Collected every <strong>~15 minutes</strong></li>
+        <li>Period: <strong>9 Apr &ndash; 6 May 2019</strong></li>
+        <li>Fields: datetime, station ID, bikes available, empty docks, state</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Dimension Table</h3>
+      <ul>
+        <li><strong>50 stations</strong> with metadata</li>
+        <li>GPS coordinates (lat/lon)</li>
+        <li>Station name &amp; commercial designation</li>
+        <li>Service type: <strong>A</strong> (premium) / <strong>B</strong> (standard)</li>
+        <li>Dock capacity</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ===== KPIs ===== -->
+<section>
+  <h2>Fleet KPIs</h2>
+  <span class="section-tag">BI</span>
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="value">63</div>
+      <div class="label">Stations Monitored</div>
+    </div>
+    <div class="kpi-card">
+      <div class="value">860</div>
+      <div class="label">Total Docking Capacity</div>
+    </div>
+    <div class="kpi-card">
+      <div class="value">20.7%</div>
+      <div class="label">Average Occupancy Rate</div>
+    </div>
+    <div class="kpi-card">
+      <div class="value">99.95%</div>
+      <div class="label">Station Uptime</div>
+    </div>
+  </div>
+  <div class="insight-box" style="margin-top: 25px;">
+    <h3>Key Insight</h3>
+    The network operates at <strong>~21% average occupancy</strong>, meaning nearly 80% of docks sit empty on average. Infrastructure is reliable, but bike distribution is the real challenge.
+  </div>
+</section>
+
+<!-- ===== TEMPORAL PATTERNS ===== -->
+<section>
+  <h2>Temporal Patterns</h2>
+  <span class="section-tag">BI</span>
+  <div class="two-col">
+    <div>
+      <h3>Hourly Profile</h3>
+      <ul>
+        <li>Bike availability <span class="highlight">dips 7&ndash;10 AM</span> (morning commute pickup)</li>
+        <li>Bikes <span class="positive">return by evening</span> (17&ndash;20h)</li>
+        <li>Overnight = stable plateau</li>
+      </ul>
+      <h3>Weekday vs Weekend</h3>
+      <ul>
+        <li>Weekdays: strong commuter pattern</li>
+        <li>Weekends: flatter, more leisure-driven</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Occupancy Heatmap Highlights</h3>
+      <ul>
+        <li><strong>Peak usage:</strong> Tue-Thu, 8&ndash;9 AM</li>
+        <li><strong>Lowest usage:</strong> Sat-Sun early morning</li>
+        <li>Friday evening shows distinct "going out" pattern</li>
+        <li>Monday mornings start slow, ramp up by mid-week</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ===== STATION PERFORMANCE ===== -->
+<section>
+  <h2>Station Performance</h2>
+  <span class="section-tag">BI</span>
+  <div class="two-col">
+    <div>
+      <h3>Frequently Empty Stations</h3>
+      <p>Several stations are <span class="highlight">empty &gt;40% of the time</span>:</p>
+      <ul style="font-size: 0.85em;">
+        <li>Peripheral / low-capacity stations</li>
+        <li>High demand but infrequent rebalancing</li>
+        <li>Users can't find bikes when they need them</li>
+      </ul>
+    </div>
+    <div>
+      <h3>High-Occupancy Stations</h3>
+      <p>Transit hubs maintain <span class="positive">30&ndash;50% occupancy</span>:</p>
+      <ul style="font-size: 0.85em;">
+        <li>Gare do Oriente, CC Vasco da Gama</li>
+        <li>Premium (A) stations with 40 docks</li>
+        <li>Consistent demand throughout the day</li>
+      </ul>
+    </div>
+  </div>
+  <div class="insight-box">
+    <h3>Rebalancing Opportunity</h3>
+    The gap between "always empty" and "always full" stations suggests targeted rebalancing could dramatically improve user experience at minimal cost.
+  </div>
+</section>
+
+<!-- ===== SERVICE TYPE ===== -->
+<section>
+  <h2>Service Type: A vs B</h2>
+  <span class="section-tag">BI</span>
+  <table class="model-table" style="font-size: 0.9em;">
+    <tr><th>Metric</th><th>A (Premium)</th><th>B (Standard)</th></tr>
+    <tr><td>Avg Bikes Available</td><td>5.3</td><td>4.8</td></tr>
+    <tr><td>Avg Occupancy %</td><td>18.2%</td><td>21.9%</td></tr>
+    <tr><td>% Time Empty</td><td>12.0%</td><td>9.0%</td></tr>
+    <tr><td>Avg Dock Capacity</td><td>21.5</td><td>15.4</td></tr>
+    <tr><td>Count (observations)</td><td>38K</td><td>88K</td></tr>
+  </table>
+  <p style="margin-top: 15px;">
+    Premium stations have <strong>higher capacity</strong> but <strong>lower occupancy rate</strong> and are <strong>more frequently empty</strong>.
+    This suggests they serve as <em>high-throughput transit nodes</em> rather than stable neighbourhood docks.
+  </p>
+</section>
+
+<!-- ===== CLUSTERING ===== -->
+<section>
+  <h2>Station Clustering (K-Means)</h2>
+  <span class="section-tag ds">Data Science</span>
+  <p>Clustered 63 stations into <strong>4 archetypes</strong> using 9 behavioural features (occupancy, variability, peak ratios, emptiness rates).</p>
+  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 0.85em;">
+    <div class="cluster-card cluster-0">
+      <strong>Cluster 0 &mdash; Standard Neighbourhood</strong><br>
+      Moderate occupancy (~23%), stable demand, typical B-type stations
+    </div>
+    <div class="cluster-card cluster-1">
+      <strong>Cluster 1 &mdash; High-Capacity Hub</strong><br>
+      Highest occupancy (49%), large capacity (40 docks), very stable
+    </div>
+    <div class="cluster-card cluster-2">
+      <strong>Cluster 2 &mdash; Underutilised / Volatile</strong><br>
+      Very low occupancy (5%), often empty (38% of time), erratic patterns
+    </div>
+    <div class="cluster-card cluster-3">
+      <strong>Cluster 3 &mdash; Low-Traffic Peripheral</strong><br>
+      Low occupancy (9%), frequently empty (31%), small capacity
+    </div>
+  </div>
+</section>
+
+<!-- ===== PCA + GEOGRAPHIC ===== -->
+<section>
+  <h2>Cluster Visualisation</h2>
+  <span class="section-tag ds">Data Science</span>
+  <div class="two-col">
+    <div>
+      <h3>PCA Projection</h3>
+      <p>First two principal components explain the majority of variance. Clusters are well-separated, confirming distinct station behaviour profiles.</p>
+      <p style="font-size: 0.85em;">The high-capacity hub cluster (blue) is clearly isolated — these are the network's backbone stations.</p>
+    </div>
+    <div>
+      <h3>Geographic Distribution</h3>
+      <p>Clusters map to distinct geographic zones:</p>
+      <ul style="font-size: 0.85em;">
+        <li><strong>Hubs</strong>: concentrated around Parque das Nacoes</li>
+        <li><strong>Neighbourhood</strong>: distributed across central Lisbon</li>
+        <li><strong>Peripheral</strong>: edges of the network, less connected</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ===== DEMAND FORECASTING ===== -->
+<section>
+  <h2>Demand Forecasting</h2>
+  <span class="section-tag ds">Data Science</span>
+  <p>Predicted next-snapshot bike availability using <strong>Random Forest</strong> with temporal + spatial + lag features.</p>
+  <table class="model-table">
+    <tr><th>Model</th><th>MAE</th><th>RMSE</th><th>R&sup2;</th></tr>
+    <tr><td>Ridge Regression (baseline)</td><td>~1.2 bikes</td><td>~2.0 bikes</td><td>~0.72</td></tr>
+    <tr style="background: #d5f5e3;"><td><strong>Random Forest</strong></td><td><strong>0.60 bikes</strong></td><td><strong>1.05 bikes</strong></td><td><strong>0.924</strong></td></tr>
+  </table>
+  <div class="insight-box" style="margin-top: 20px;">
+    <h3>Feature Importance</h3>
+    <strong>bikes_lag1</strong> (previous snapshot) dominates at 98.4% importance, confirming that bike availability is highly autocorrelated. Location and time-of-day features provide additional signal for stations where lag data is unavailable.
+  </div>
+</section>
+
+<!-- ===== ANOMALY DETECTION ===== -->
+<section>
+  <h2>Anomaly Detection</h2>
+  <span class="section-tag ds">Data Science</span>
+  <div class="two-col">
+    <div>
+      <h3>Isolation Forest</h3>
+      <ul>
+        <li>Flagged <strong>~2%</strong> of all observations as anomalous</li>
+        <li>Uses occupancy, bikes, docks, hour, day-of-week features</li>
+        <li>Anomalies cluster around sudden availability swings</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Most Anomalous Stations</h3>
+      <ul>
+        <li>Stations with irregular patterns or sudden drops</li>
+        <li>Likely caused by: rebalancing trucks, maintenance events, or special occasions</li>
+        <li>These stations are candidates for closer operational monitoring</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ===== STATION SIMILARITY ===== -->
+<section>
+  <h2>Station Similarity</h2>
+  <span class="section-tag ds">Data Science</span>
+  <p>Computed <strong>cosine similarity</strong> between 24-hour usage profiles of all station pairs.</p>
+  <div class="two-col">
+    <div>
+      <h3>Most Similar Pairs</h3>
+      <p style="font-size: 0.85em;">Stations with nearly identical daily patterns (similarity &gt; 0.99). These could share rebalancing resources or be served by the same routes.</p>
+    </div>
+    <div>
+      <h3>Least Similar Pairs</h3>
+      <p style="font-size: 0.85em;">Complementary stations (one fills up as the other empties). These pairs are ideal for bike redistribution — move bikes from the "full" station to the "empty" one.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== RECOMMENDATIONS ===== -->
+<section>
+  <h2>Recommendations</h2>
+  <span class="section-tag rec">Action Items</span>
+  <ol style="font-size: 0.9em; line-height: 2;">
+    <li><strong>Smart Rebalancing:</strong> Use the forecasting model to predict which stations will run empty within the next hour and dispatch rebalancing trucks proactively.</li>
+    <li><strong>Cluster-Based Strategy:</strong> Treat each station archetype differently &mdash; hubs need high-frequency rebalancing; peripherals may need capacity reduction or relocation.</li>
+    <li><strong>Anomaly Monitoring Dashboard:</strong> Deploy the anomaly detection model in real-time to alert operators of unusual station behaviour.</li>
+    <li><strong>Complementary Station Pairing:</strong> Pair stations with opposite usage curves for efficient bike redistribution routes.</li>
+    <li><strong>Weekend Programming:</strong> Consider incentive programs or marketing to increase weekend utilisation (currently much lower than weekday).</li>
+    <li><strong>Capacity Right-Sizing:</strong> Premium (A) stations are frequently empty despite high dock capacity &mdash; consider redistributing docks to underserved areas.</li>
+  </ol>
+</section>
+
+<!-- ===== THANK YOU ===== -->
+<section class="center-slide">
+  <h1>Thank You</h1>
+  <h3 style="color: #7f8c8d;">Lisbon GIRA E-Bike Sharing Analysis</h3>
+  <p style="margin-top: 40px; color: #bdc3c7;">
+    Notebooks: <code>01_BI_Analysis.ipynb</code> &bull; <code>02_DS_ML_Analysis.ipynb</code>
+  </p>
+  <p style="font-size: 0.8em; color: #bdc3c7;">
+    Built with Python &middot; pandas &middot; scikit-learn &middot; matplotlib &middot; folium &middot; reveal.js
+  </p>
+</section>
+
+</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@4.6.1/dist/reveal.js"></script>
+<script>
+  Reveal.initialize({
+    hash: true,
+    slideNumber: true,
+    transition: 'slide',
+    backgroundTransition: 'fade',
+    width: 1200,
+    height: 700,
+  });
+</script>
+</body>
+</html>
